@@ -5,11 +5,12 @@
 // Einheitsquadrat (0..1), skaliert auf die Zielgroesse.
 //
 // Aufruf:
-//   node tools/make-icons.js --motiv A|B|C [--out assets/icons] [--preview datei.png]
+//   node tools/make-icons.js --motiv A|B|C|D [--out assets/icons] [--preview datei.png]
 //   node tools/make-icons.js --motiv A,B,C --overview datei.png
 //
 // --out      schreibt icon-192.png, icon-512.png, icon-maskable-192.png,
-//            icon-maskable-512.png, apple-touch-icon.png (nur ein Motiv)
+//            icon-maskable-512.png, apple-touch-icon.png, icon-32.png (nur ein
+//            Motiv; icon-32 nimmt die Kleinvariante, falls es eine gibt, bei D: Dk)
 // --preview  Vorschau eines Motivs: 512, maskable mit Kreisbeschnitt,
 //            64/32/16 px in Originalgroesse und 4-fach, dunkel und hell
 // --overview Uebersicht mehrerer Motive (je 512 und 32 px darunter)
@@ -50,29 +51,38 @@ function pageMain(job) {
   // Kopf mit Sturmhaube: Kuppel, gerade Wangen, Halsschlauch (die Haube
   // reicht bis zum Kragen), darunter die Schultern der Jacke. Die Schultern
   // laufen unten ueber 1 hinaus und werden vom Icon-Rand beschnitten.
-  function headPath() {
+  // wide: Haube faellt unten breit auf den Kragen (kein eingezogener Hals)
+  function headPath(wide) {
     const p = new Path2D();
     p.moveTo(0.5, 0.04);
     p.bezierCurveTo(0.71, 0.04, 0.80, 0.19, 0.80, 0.38);
-    p.bezierCurveTo(0.80, 0.55, 0.76, 0.64, 0.70, 0.70);
-    p.bezierCurveTo(0.67, 0.74, 0.67, 0.80, 0.67, 0.86);
-    p.lineTo(0.33, 0.86);
-    p.bezierCurveTo(0.33, 0.80, 0.33, 0.74, 0.30, 0.70);
-    p.bezierCurveTo(0.24, 0.64, 0.20, 0.55, 0.20, 0.38);
+    if (wide) {
+      p.bezierCurveTo(0.80, 0.56, 0.77, 0.66, 0.74, 0.72);
+      p.bezierCurveTo(0.73, 0.76, 0.73, 0.82, 0.745, 0.86);
+      p.lineTo(0.255, 0.86);
+      p.bezierCurveTo(0.27, 0.82, 0.27, 0.76, 0.26, 0.72);
+      p.bezierCurveTo(0.23, 0.66, 0.20, 0.56, 0.20, 0.38);
+    } else {
+      p.bezierCurveTo(0.80, 0.55, 0.76, 0.64, 0.70, 0.70);
+      p.bezierCurveTo(0.67, 0.74, 0.67, 0.80, 0.67, 0.86);
+      p.lineTo(0.33, 0.86);
+      p.bezierCurveTo(0.33, 0.80, 0.33, 0.74, 0.30, 0.70);
+      p.bezierCurveTo(0.24, 0.64, 0.20, 0.55, 0.20, 0.38);
+    }
     p.bezierCurveTo(0.20, 0.19, 0.29, 0.04, 0.5, 0.04);
     p.closePath();
     return p;
   }
   function shoulderPath() {
     const p = new Path2D();
-    p.moveTo(-0.8, 1.6);
+    p.moveTo(-0.8, 2.2);
     p.lineTo(-0.8, 1.2);
     p.bezierCurveTo(-0.7, 1.2, -0.5, 1.1, -0.3, 1.0);
     p.bezierCurveTo(-0.1, 0.90, 0.12, 0.85, 0.32, 0.83);
     p.lineTo(0.68, 0.83);
     p.bezierCurveTo(0.88, 0.85, 1.1, 0.90, 1.3, 1.0);
     p.bezierCurveTo(1.5, 1.1, 1.7, 1.2, 1.8, 1.2);
-    p.lineTo(1.8, 1.6);
+    p.lineTo(1.8, 2.2);
     p.closePath();
     return p;
   }
@@ -90,10 +100,15 @@ function pageMain(job) {
     // Kragen: dunkle Fuge zwischen Haube und Jacke
     c.save();
     c.strokeStyle = COL.bg; c.lineWidth = 0.06; c.lineJoin = 'round';
-    c.stroke(headPath());
+    if (o.jacketLine) {
+      // Kontur der Jacke (trennt sie vom Sack dahinter)
+      c.stroke(shoulderPath());
+      c.fillStyle = o.jacket || COL.muted; c.fill(shoulderPath());
+    }
+    c.stroke(headPath(o.wide));
     c.restore();
     c.fillStyle = COL.amber;
-    c.fill(headPath());
+    c.fill(headPath(o.wide));
     // Augenschlitze, darin helle Augen mit dunklem Kern
     c.fillStyle = COL.bg;
     c.fill(eyeHole(-1)); c.fill(eyeHole(1));
@@ -185,6 +200,62 @@ function pageMain(job) {
     dollar(c, 0.5, 0.70, o.dsz || 0.165, o.dlw || 0.062);
   }
 
+
+  // Pistole in Seitenansicht, eigene Koordinaten: Lauf zeigt nach +x,
+  // Laenge 1. Hell mit dunkler Kontur, Handschuh dunkel mit grauer Kante.
+  function gunPath() {
+    const p = new Path2D();
+    // Schlitten
+    p.roundRect(0, -0.24, 1.0, 0.24, 0.04);
+    // Griff, nach hinten geneigt
+    p.moveTo(0.06, -0.02); p.lineTo(0.36, -0.02);
+    p.lineTo(0.28, 0.50); p.quadraticCurveTo(0.27, 0.56, 0.20, 0.56);
+    p.lineTo(0.02, 0.56); p.quadraticCurveTo(-0.04, 0.56, -0.03, 0.50);
+    p.closePath();
+    // Rahmen unter dem Schlitten vor dem Abzug
+    p.rect(0.30, -0.04, 0.58, 0.10);
+    return p;
+  }
+  function guardPath() {
+    const p = new Path2D();
+    p.moveTo(0.34, 0.04);
+    p.lineTo(0.34, 0.20); p.quadraticCurveTo(0.34, 0.26, 0.42, 0.26);
+    p.lineTo(0.52, 0.26); p.quadraticCurveTo(0.58, 0.26, 0.58, 0.18);
+    p.lineTo(0.58, 0.04);
+    return p;
+  }
+  function glovePath() {
+    const p = new Path2D();
+    // Faust um den Griff, Zeigefinger am Abzugsbuegel
+    p.roundRect(-0.07, 0.10, 0.40, 0.34, 0.12);
+    p.roundRect(0.24, 0.10, 0.26, 0.11, 0.055);
+    return p;
+  }
+  function drawGun(c, x, y, len, ang, flip, o) {
+    o = o || {};
+    c.save();
+    c.translate(x, y); c.rotate(ang); c.scale(len * (flip ? -1 : 1), len);
+    const k = 1 / len;
+    c.lineJoin = 'round';
+    // dunkle Kontur um alles
+    c.strokeStyle = COL.bg; c.lineWidth = (o.ol || 0.035) * k * 2;
+    c.stroke(gunPath()); c.stroke(guardPath()); c.stroke(glovePath());
+    c.fillStyle = COL.light; c.fill(gunPath());
+    c.strokeStyle = COL.light; c.lineWidth = 0.07; c.stroke(guardPath());
+    if (!o.simple) {
+      // Fuge zwischen Schlitten und Rahmen, Muendung
+      c.fillStyle = COL.muted;
+      c.fillRect(0.30, -0.035, 0.62, 0.025);
+      c.fillStyle = COL.bg;
+      c.fillRect(0.94, -0.17, 0.06, 0.10);
+    }
+    c.strokeStyle = COL.bg; c.lineWidth = (o.gl || 0.012) * k * 2;
+    c.stroke(glovePath());
+    c.fillStyle = o.glove || '#2b303a';
+    c.fill(glovePath());
+    c.restore();
+  }
+
   const MOTIV = {
     A(c) { drawHead(c); },
     B(c) { drawBag(c); },
@@ -198,6 +269,26 @@ function pageMain(job) {
       c.translate(0.38, 0.37); c.scale(0.62, 0.62);
       drawBag(c, { outline: 0.11, gap: 0.05, dsz: 0.19, dlw: 0.085 });
       c.restore();
+    },
+    D(c) {
+      // Geldsack hinter der rechten Schulter, dann Figur, dann Pistole
+      c.save();
+      c.translate(0.67, 0.25); c.scale(0.40, 0.40); c.rotate(0.12);
+      drawBag(c, { outline: 0.13, gap: 0.06, dsz: 0.20, dlw: 0.09 });
+      c.restore();
+      c.save();
+      c.translate(0.09, 0.01); c.scale(0.72, 0.72);
+      drawHead(c, { wide: true, jacketLine: true });
+      c.restore();
+      drawGun(c, 0.67, 0.86, 0.33, 0.36, true);
+    },
+    // Kleinvariante fuer 32 und 16 px: nur Kopf und Pistole
+    Dk(c) {
+      c.save();
+      c.translate(0.08, 0.0); c.scale(0.84, 0.84);
+      drawHead(c, { wide: true, jacketLine: true });
+      c.restore();
+      drawGun(c, 0.74, 0.86, 0.42, 0.36, true, { simple: true, ol: 0.045 });
     },
   };
 
@@ -257,17 +348,27 @@ function pageMain(job) {
     return cv;
   }
 
+  // Motive mit eigener Kleinvariante fuer 32 und 16 px
+  const SMALL = { D: 'Dk' };
+  function smallIcon(m, n) { return shrink(icon(SMALL[m] || m, 512, 'any'), n); }
+
   function preview(m) {
     const big = icon(m, 512, 'any');
     const mask = maskedPreview(m);
-    const sm = [64, 32, 16].map(n => shrink(big, n));
-    const G = 32, rowH = 512 + 56;
-    const W = G + 512 + G + 512 + G + 256 + G + 128 + G + 64 + G;
+    const k = SMALL[m];
+    // Spalten: [Groesse, Bild, Titel]; bei Kleinvariante 32 und 16 doppelt
+    const cols = [[64, shrink(big, 64), '64 px']];
+    for (const n of [32, 16]) {
+      cols.push([n, shrink(big, n), n + ' px' + (k ? ' voll' : '')]);
+      if (k) cols.push([n, smallIcon(m, n), n + ' px klein']);
+    }
+    const G = 32, rowH = 512 + 56, f = 4;
+    const W = G + 512 + G + 512 + G + cols.reduce((a, [n]) => a + Math.max(n * f, 120) + G, 0);
     const H = 70 + rowH * 2 + G;
     const cv = mk(W); cv.width = W; cv.height = H;
     const c = cv.getContext('2d');
     c.fillStyle = '#0d0e11'; c.fillRect(0, 0, W, H);
-    label(c, 'Holdup Icon, Entwurf ' + m, G, 44, COL.amber, 26);
+    label(c, 'Holdup Icon, Entwurf ' + m + (k ? ' (32/16 px auch als Kleinvariante)' : ''), G, 44, COL.amber, 26);
     [['dunkel', COL.bg, COL.muted], ['hell', COL.paper, '#5b626d']].forEach(([nm, bgc, lc], r) => {
       const y0 = 70 + r * rowH;
       c.fillStyle = bgc; c.fillRect(0, y0, W, rowH);
@@ -277,13 +378,12 @@ function pageMain(job) {
       c.drawImage(big, x, y); x += 512 + G;
       label(c, 'maskable 512, rund', x, y0 + 26, lc);
       c.drawImage(mask, x, y); x += 512 + G;
-      sm.forEach((s, i) => {
-        const n = s.width, f = 4;
-        label(c, n + ' px', x, y0 + 26, lc);
+      cols.forEach(([n, s, t]) => {
+        label(c, t, x, y0 + 26, lc);
         c.drawImage(s, x, y);
         blitPix(c, s, x, y + n + 16, f);
         label(c, '4x', x, y + n + 16 + n * f + 18, lc, 13);
-        x += n * f + G;
+        x += Math.max(n * f, 120) + G;
       });
     });
     return cv;
@@ -295,7 +395,7 @@ function pageMain(job) {
     const c = cv.getContext('2d');
     c.fillStyle = '#0d0e11'; c.fillRect(0, 0, W, H);
     ms.forEach((m, i) => {
-      const x = G + i * (512 + G), big = icon(m, 512, 'any'), s = shrink(big, 32);
+      const x = G + i * (512 + G), big = icon(m, 512, 'any'), s = smallIcon(m, 32);
       label(c, m, x + 256, 46, COL.amber, 34, 'center');
       c.drawImage(big, x, 60);
       const y = 60 + 512 + 30;
@@ -318,6 +418,7 @@ function pageMain(job) {
     out['icon-maskable-192.png'] = icon(m, 192, 'maskable').toDataURL('image/png');
     out['icon-maskable-512.png'] = icon(m, 512, 'maskable').toDataURL('image/png');
     out['apple-touch-icon.png'] = icon(m, 180, 'apple').toDataURL('image/png');
+    out['icon-32.png'] = smallIcon(m, 32).toDataURL('image/png');
   }
   if (job.preview) out.preview = preview(job.preview).toDataURL('image/png');
   if (job.overview) out.overview = overview(job.overview).toDataURL('image/png');
@@ -334,8 +435,8 @@ function save(file, dataUrl) {
 async function main() {
   const o = args();
   const ms = String(o.motiv || '').toUpperCase().split(',').filter(Boolean);
-  if (!ms.length || ms.some(m => !'ABC'.includes(m) || m.length !== 1)) {
-    console.error('Aufruf: node tools/make-icons.js --motiv A|B|C [--out assets/icons] [--preview datei.png] [--overview datei.png]');
+  if (!ms.length || ms.some(m => !'ABCD'.includes(m) || m.length !== 1)) {
+    console.error('Aufruf: node tools/make-icons.js --motiv A|B|C|D [--out assets/icons] [--preview datei.png] [--overview datei.png]');
     process.exit(2);
   }
   if ((o.out || o.preview) && ms.length !== 1) {
