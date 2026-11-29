@@ -5,7 +5,7 @@
 // Einheitsquadrat (0..1), skaliert auf die Zielgroesse.
 //
 // Aufruf:
-//   node tools/make-icons.js --motiv A|B|C|D [--out assets/icons] [--preview datei.png]
+//   node tools/make-icons.js --motiv A|B|C|D|D2 [--out assets/icons] [--preview datei.png]
 //   node tools/make-icons.js --motiv A,B,C --overview datei.png
 //
 // --out      schreibt icon-192.png, icon-512.png, icon-maskable-192.png,
@@ -231,15 +231,55 @@ function pageMain(job) {
     p.roundRect(0.24, 0.10, 0.26, 0.11, 0.055);
     return p;
   }
+  // Hand um den Griff (fuer D2), eigene Koordinaten wie gunPath: Aermel
+  // von hinten unten, Faust um den Griff, drei Finger vorn quer um den
+  // Griff, Zeigefinger lang im Abzugsbuegel.
+  function handParts() {
+    const sleeve = new Path2D();
+    sleeve.moveTo(0.02, 0.22); sleeve.lineTo(0.30, 0.42);
+    sleeve.lineTo(-0.10, 1.10); sleeve.lineTo(-0.50, 0.90);
+    sleeve.closePath();
+    const palm = new Path2D();
+    palm.roundRect(-0.06, 0.12, 0.36, 0.38, 0.12);
+    const fingers = [0, 1, 2].map(i => {
+      const p = new Path2D();
+      p.roundRect(0.10 - i * 0.02, 0.215 + i * 0.10, 0.30, 0.10, 0.05);
+      return p;
+    });
+    const index = new Path2D();
+    index.roundRect(0.24, 0.10, 0.34, 0.095, 0.0475);
+    return { sleeve, palm, fingers, index };
+  }
+  function drawHand(c, k, o) {
+    const h = handParts(), glove = o.glove || '#2b303a';
+    c.lineJoin = 'round';
+    c.strokeStyle = COL.bg; c.lineWidth = (o.ol || 0.035) * k * 2;
+    for (const p of [h.palm, h.index, ...h.fingers]) c.stroke(p);
+    c.fillStyle = glove;
+    c.fill(h.palm);
+    // Finger von unten nach oben, jeder mit feiner Fuge
+    c.lineWidth = (o.fg || 0.012) * k * 2;
+    for (const p of [...h.fingers].reverse().concat([h.index])) {
+      c.strokeStyle = COL.bg; c.stroke(p); c.fillStyle = glove; c.fill(p);
+    }
+  }
+  function drawSleeve(c, k, o) {
+    const h = handParts();
+    c.lineJoin = 'round';
+    c.strokeStyle = COL.bg; c.lineWidth = (o.ol || 0.035) * k * 2;
+    c.stroke(h.sleeve);
+    c.fillStyle = o.jacket || COL.muted; c.fill(h.sleeve);
+  }
   function drawGun(c, x, y, len, ang, flip, o) {
     o = o || {};
     c.save();
     c.translate(x, y); c.rotate(ang); c.scale(len * (flip ? -1 : 1), len);
     const k = 1 / len;
     c.lineJoin = 'round';
+    if (o.hand) drawSleeve(c, k, o);
     // dunkle Kontur um alles
     c.strokeStyle = COL.bg; c.lineWidth = (o.ol || 0.035) * k * 2;
-    c.stroke(gunPath()); c.stroke(guardPath()); c.stroke(glovePath());
+    c.stroke(gunPath()); c.stroke(guardPath()); if (!o.hand) c.stroke(glovePath());
     c.fillStyle = COL.light; c.fill(gunPath());
     c.strokeStyle = COL.light; c.lineWidth = 0.07; c.stroke(guardPath());
     if (!o.simple) {
@@ -249,10 +289,13 @@ function pageMain(job) {
       c.fillStyle = COL.bg;
       c.fillRect(0.94, -0.17, 0.06, 0.10);
     }
-    c.strokeStyle = COL.bg; c.lineWidth = (o.gl || 0.012) * k * 2;
-    c.stroke(glovePath());
-    c.fillStyle = o.glove || '#2b303a';
-    c.fill(glovePath());
+    if (o.hand) drawHand(c, k, o);
+    else {
+      c.strokeStyle = COL.bg; c.lineWidth = (o.gl || 0.012) * k * 2;
+      c.stroke(glovePath());
+      c.fillStyle = o.glove || '#2b303a';
+      c.fill(glovePath());
+    }
     c.restore();
   }
 
@@ -289,6 +332,26 @@ function pageMain(job) {
       drawHead(c, { wide: true, jacketLine: true });
       c.restore();
       drawGun(c, 0.74, 0.86, 0.42, 0.36, true, { simple: true, ol: 0.045 });
+    },
+    // D2 (Tills Wahl): grosse Pistole mit sichtbarer Hand, Kopf links,
+    // Sack rechts oben hinter der Schulter
+    D2(c) {
+      c.save();
+      c.translate(0.64, 0.12); c.scale(0.38, 0.38); c.rotate(0.12);
+      drawBag(c, { outline: 0.13, gap: 0.06, dsz: 0.20, dlw: 0.09 });
+      c.restore();
+      c.save();
+      c.translate(0.07, -0.04); c.scale(0.64, 0.64);
+      drawHead(c, { wide: true, jacketLine: true });
+      c.restore();
+      drawGun(c, 0.83, 0.84, 0.50, 0.38, true, { hand: true, ol: 0.028 });
+    },
+    D2k(c) {
+      c.save();
+      c.translate(0.04, -0.02); c.scale(0.74, 0.74);
+      drawHead(c, { wide: true, jacketLine: true });
+      c.restore();
+      drawGun(c, 0.86, 0.84, 0.56, 0.38, true, { hand: true, simple: true, ol: 0.04, fg: 0.018 });
     },
   };
 
@@ -349,7 +412,7 @@ function pageMain(job) {
   }
 
   // Motive mit eigener Kleinvariante fuer 32 und 16 px
-  const SMALL = { D: 'Dk' };
+  const SMALL = { D: 'Dk', D2: 'D2k' };
   function smallIcon(m, n) { return shrink(icon(SMALL[m] || m, 512, 'any'), n); }
 
   function preview(m) {
@@ -435,8 +498,8 @@ function save(file, dataUrl) {
 async function main() {
   const o = args();
   const ms = String(o.motiv || '').toUpperCase().split(',').filter(Boolean);
-  if (!ms.length || ms.some(m => !'ABCD'.includes(m) || m.length !== 1)) {
-    console.error('Aufruf: node tools/make-icons.js --motiv A|B|C|D [--out assets/icons] [--preview datei.png] [--overview datei.png]');
+  if (!ms.length || ms.some(m => !['A', 'B', 'C', 'D', 'D2'].includes(m))) {
+    console.error('Aufruf: node tools/make-icons.js --motiv A|B|C|D|D2 [--out assets/icons] [--preview datei.png] [--overview datei.png]');
     process.exit(2);
   }
   if ((o.out || o.preview) && ms.length !== 1) {

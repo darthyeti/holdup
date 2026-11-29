@@ -10,7 +10,7 @@ shift
 d=$(TZ=Europe/Berlin date +%F)
 here=$(dirname "$0")
 mkdir -p "$out"
-cp -r index.html assets js "$out/"
+cp -r index.html manifest.webmanifest assets js "$out/"
 sh "$here/stamp-build.sh" "$out" "$(git rev-list --count HEAD)" "$d"
 for n in "$@"; do
   ref="refs/remotes/origin/pr/$n"
