@@ -4,6 +4,7 @@
 const lib = require('../lib');
 const SCS = ['bank', 'truck', 'jewel', 'gas', 'museum', 'casino', 'nb', 'prison'];
 const TRIS = 150000, CALLS = 120, SEEDS = [5, 3];
+const SLOW = Math.max(1, +process.env.HOLDUP_SLOWDOWN || 1);   // Zeitschwellen wie das Zeitlimit in run.js: im parallelen Lauf teilen sich die Seiten die Kerne (Ticket 319, naechtlicher Lauf riss 20 s und 100 s)
 const { glPage } = require('../glshare');   // gemeinsamer WebGL-Browser (tests/glshare.js)
 module.exports = [
   {
@@ -127,7 +128,7 @@ module.exports = [
         t.eq(page.errors, [], 'keine JS-Fehler');
         // neue Seite im selben Browser: Ladezeit
         const t1 = Date.now(), p2 = await lib.openGame(env, { hash: '#debug&3d' }); const ms = Date.now() - t1;
-        t.ok(ms < 20000, 'neue Seite im selben Browser nach der Explosion in ' + ms + ' ms geladen');
+        t.ok(ms < 20000 * SLOW, 'neue Seite im selben Browser nach der Explosion in ' + ms + ' ms geladen');
         await p2.ctx.close().catch(() => {});
       } finally { await P.done(); }
     },
@@ -158,7 +159,7 @@ module.exports = [
         t.ok(!r.nextErr, 'startNext ohne Fehler: ' + r.nextErr);
         t.ok(r.rounds.every(q => q.err.every(e => e === '') && q.on.every(Boolean)), 'beide Ansichten in jeder Runde ohne Fehler');
         t.ok(r.rounds.every(q => q.deb[1] > 10), 'Zerfall beim Client in jeder Runde: ' + r.rounds.map(q => q.deb));
-        t.ok(r.rounds.every(q => q.ms < 100000), 'keine Haenger: ' + r.rounds.map(q => q.ms) + ' ms je Runde');
+        t.ok(r.rounds.every(q => q.ms < 100000 * SLOW), 'keine Haenger: ' + r.rounds.map(q => q.ms) + ' ms je Runde');
         if (P.page.errors.length) t.ok(false, 'JS-Fehler: ' + P.page.errors.slice(0, 2).join(' | '));
       } finally { await P.done(); }
     },
