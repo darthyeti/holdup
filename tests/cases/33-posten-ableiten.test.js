@@ -15,7 +15,7 @@ module.exports = [
   {
     name: 'Ableiten: Hintertueren aus den L-Kacheln am Gebaeuderand sind auf allen Karten, Grundrissen und Lagen gleich der Handliste',
     slow: true,
-    timeout: 240000,
+    timeout: 420000,   // gruen 294 bis 384 s auf GitHub (mal Slowdown 2), 480 s riss an langsamen Tagen (Ticket 319)
     async run(t) {
       await setup(t);
       const r = await t.page.evaluate(({ SC, LAGEN, SEEDS }) => {
